@@ -1,0 +1,10 @@
+// Cloudflare: the files in dist/ are served as they are; cf/worker.js handles /ws and /healthz; one Durable Object holds the shared world.
+{
+  "name": "fourth-space",
+  "main": "cf/worker.js",
+  "compatibility_date": "2025-10-01",
+  "assets": { "directory": "./dist" },
+  "durable_objects": { "bindings": [{ "name": "WORLD", "class_name": "World" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["World"] }],
+  "observability": { "enabled": true }
+}

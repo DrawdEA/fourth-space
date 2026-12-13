@@ -1,0 +1,274 @@
+:root{--ink:#15171c;--cream:#f5f6f8;--acc:#ffd24a;--gold:#ffe08a;--mint:#9fd8c8;--f:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);
+  /* surfaces: soft frosted panels, hairline edges. controls sit on panels as lighter wells */
+  --panel:rgba(21,23,28,.84);--line:rgba(255,255,255,.1);--well:rgba(255,255,255,.07);--well2:rgba(255,255,255,.14);--field:rgba(0,0,0,.28);
+  /* one scale for everything: text sizes, control size, corner radius, spacing */
+  --t1:13px;--t2:12px;--t3:11px;--ctl:40px;--r:14px;--r2:10px;--gap:8px;--edge:12px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#111318}
+body{margin:0;overscroll-behavior:none}
+[hidden]{display:none!important}
+#app{--ui:1;position:relative;height:720px;overflow:hidden;border-radius:var(--radius,0);background:#111318;font:500 var(--t1)/1.3 var(--f);color:var(--cream);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer;outline:none;transition:opacity .16s;touch-action:none}
+/* the whole interface is one layer that scales with the "interface size" setting */
+html[data-full] #app{height:100vh;height:100dvh}
+#ui{position:absolute;inset:0;zoom:var(--ui);pointer-events:none}
+/* first look: nothing is shown half-made. the page stays dark with a small ring until the type, the picture and the head count are all there, then comes up once */
+.boot #ui{visibility:hidden;animation:lift-v 0s 7s forwards}.boot #labels{opacity:0;animation:lift-o 0s 7s forwards}.boot #c{opacity:0;animation:lift-o 0s 7s forwards}.boot .title .sheet>*{animation:none}
+.boot #loader{animation:spin .8s linear infinite,lift-x 0s 7s forwards} /* the last resort, with no script at all: after 7 s the page shows itself */
+@keyframes lift-v{to{visibility:visible}}@keyframes lift-o{to{opacity:1}}@keyframes lift-x{to{opacity:0}}
+#loader{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;border:3px solid rgba(255,255,255,.16);border-top-color:var(--acc);animation:spin .8s linear infinite;pointer-events:none;transition:opacity .3s}
+#app:not(.boot) #loader{opacity:0;animation-play-state:paused}
+@keyframes spin{to{transform:rotate(1turn)}}
+#ui>*{pointer-events:auto}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-size:calc(12px*var(--ui));isolation:isolate;transition:opacity .6s} /* isolate: name tags order themselves among each other, never above the interface */
+
+/* ---------- shared pieces ---------- */
+.panel{background:var(--panel);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 10px 28px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.05)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--well);border:1px solid transparent;border-radius:var(--r2);padding:6px 11px;color:var(--cream);font-weight:700;font-size:var(--t2);line-height:1.2;transition:background .12s,transform .08s}
+button:hover{background:var(--well2)}
+button:active{transform:translateY(1px)}
+button:focus{outline:none}button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.primary{background:var(--acc);color:var(--ink)}
+button.primary:hover{background:#ffdc6e}
+button.on{background:var(--cream);color:var(--ink)}
+button.quiet{background:none;opacity:.7}button.quiet:hover{background:var(--well);opacity:1}
+button svg{display:block}
+input:not([type=range]):not([type=checkbox]),select{background:var(--field);border:1px solid var(--line);border-radius:var(--r2);padding:8px 10px;outline:none;width:100%;min-width:0;font-size:16px;transition:border-color .12s,box-shadow .12s}
+input:not([type=range]):not([type=checkbox]){user-select:text;-webkit-user-select:text}
+input::placeholder{color:var(--cream);opacity:.4}
+select{padding:7px 6px;color:var(--cream)}
+@media (min-width:701px){input:not([type=range]):not([type=checkbox]){font-size:var(--t1)}select{font-size:var(--t2)}}
+input:focus,select:focus{border-color:var(--acc)!important;box-shadow:0 0 0 3px rgba(255,210,74,.24)}
+input[type=range]{accent-color:var(--acc);min-width:0}input[type=checkbox]{accent-color:var(--acc)}
+kbd{display:inline-block;background:var(--cream);color:var(--ink);border-radius:5px;padding:0 5px;font:800 var(--t3) var(--f);box-shadow:0 2px 0 #8d9099;margin-right:6px}
+.row{display:flex;gap:6px;align-items:center;justify-content:space-between;margin-top:8px}
+.col{display:flex;flex-direction:column;gap:6px}
+.chips{display:flex;gap:5px}.chips.wrap{flex-wrap:wrap}.chips button{border-radius:999px;padding:6px 12px}
+/* segmented choice: one pill slides between options */
+.seg{display:inline-flex;gap:2px;padding:3px;background:var(--well);border-radius:var(--r2)}.seg.full{display:flex}.seg.full button{flex:1}
+.seg button{background:none;border-radius:8px;padding:5px 10px;white-space:nowrap}.seg button:hover{background:var(--well)}.seg button.on{background:var(--cream)}
+.pill{font-size:var(--t3);font-weight:700;color:var(--gold);background:rgba(255,224,138,.12);border-radius:999px;padding:2px 8px;white-space:nowrap}
+/* square control: reactions, drink, tools. every bar is built from these */
+.slot{position:relative;width:var(--ctl);height:var(--ctl);padding:0;font-size:19px;display:flex;align-items:center;justify-content:center;flex:none}
+.slot kbd{position:absolute;left:3px;top:3px;margin:0;padding:0 3px;font-size:9px;line-height:12px;box-shadow:none;opacity:.6}
+.slot svg{width:18px;height:18px}
+/* the mark: four windows, the fourth one lit. line icons for controls */
+.mark{width:.8em;height:.8em;flex:none;fill:currentColor;display:block}.mark rect{opacity:.34}.mark .lit{opacity:1;fill:var(--acc)}
+.ic{width:1.3em;height:1.3em;flex:none;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;display:inline-block!important;vertical-align:-.28em}
+.slot .ic{width:19px;height:19px}.hd b .ic,#chat-head .ic{margin-right:5px;opacity:.85}
+.sep{width:1px;height:24px;background:var(--line);flex:none;margin:0 2px}
+/* icon-only control with no box */
+.ghost{width:32px;height:32px;padding:0;background:none;display:grid;place-items:center;flex:none;opacity:.75;border-radius:50%}
+.ghost:hover{background:var(--well);opacity:1}.ghost svg{width:18px;height:18px}
+/* one emoji style everywhere (inline svg), not the system emoji font */
+.e{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em}.e svg{width:100%;height:100%;display:block}
+
+/* ---------- in-world labels: just the name. everything else lives in the hover card ---------- */
+.tag{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;font:800 1em/1.15 var(--f);color:#fff;text-shadow:0 1px 0 rgba(12,14,18,.85),1px 0 0 rgba(12,14,18,.85),-1px 0 0 rgba(12,14,18,.85),0 -1px 0 rgba(12,14,18,.85),0 2px 6px rgba(12,14,18,.4)}
+.tag.me .nm{color:#ffdc6e}
+/* an npc says so over its head, in a quieter voice than a person's name */
+.tag.npc .nm{color:#d9dce2;font-weight:700}
+.tag.npc .nm::after{content:"npc";margin-left:.4em;padding:.1em .42em;border-radius:.5em;background:rgba(21,23,28,.8);color:var(--gold);font-size:.66em;font-weight:800;letter-spacing:.05em;vertical-align:.14em;text-shadow:none}
+.tag .fx{position:relative}
+.bubble{display:inline-block;background:#fff;color:var(--ink);padding:.3em .7em;border-radius:.9em;font-weight:700;max-width:16em;white-space:normal;margin-bottom:3px;text-shadow:none;box-shadow:0 4px 12px rgba(12,14,18,.25)}
+.quiet .bubble{font-size:.85em;font-style:italic;opacity:.85}
+.emo{position:absolute;left:50%;bottom:100%;font-size:1.7em;text-shadow:none;animation:emo 1.6s ease-out forwards}
+@keyframes emo{0%{transform:translate(-50%,6px) scale(.4);opacity:0}15%{transform:translate(-50%,-4px) scale(1.15);opacity:1}100%{transform:translate(-50%,-34px);opacity:0}}
+.door{position:absolute;left:0;top:0;white-space:nowrap;font:800 1em/1 var(--f);background:rgba(21,23,28,.82);border:1px solid var(--line);border-radius:999px;padding:.4em .8em;color:var(--cream);box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.door i{font-style:normal;color:var(--gold);margin-left:.5em;font-weight:700}.door i:empty{display:none}
+
+/* ---------- top ---------- */
+#brand{position:absolute;left:var(--edge);top:calc(var(--edge) + var(--st));padding:9px 13px;pointer-events:none;display:flex;flex-direction:column;gap:1px}
+#brand b{font:800 17px/1 var(--f);letter-spacing:-.03em;display:flex;align-items:center;gap:7px;margin-bottom:3px}
+#where{font-weight:800}#wx{font-size:var(--t2);opacity:.9}#pop{color:var(--gold);font-size:var(--t2)}
+#topright{position:absolute;right:var(--edge);top:calc(var(--edge) + var(--st));display:flex;gap:var(--gap)}
+#topright button{height:var(--ctl);padding:0 13px;display:flex;align-items:center;gap:6px;max-width:220px;font-size:var(--t1);background:var(--panel)}
+#topright button:hover{background:rgba(38,41,48,.9)}
+#b-me i{width:10px;height:10px;border-radius:50%;flex:none}#b-me span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#who{position:absolute;right:var(--edge);top:calc(var(--edge) + var(--ctl) + var(--gap) + var(--st));padding:8px 12px;width:240px;max-height:50%;overflow:auto;font-size:var(--t2)}
+#who div{display:flex;gap:7px;align-items:center;line-height:1.75;white-space:nowrap}
+#who i{width:8px;height:8px;border-radius:50%;flex:none}#who .n{opacity:.55}#who span{opacity:.6;overflow:hidden;text-overflow:ellipsis;margin-left:auto}
+
+/* ---------- hover card ---------- */
+#card{position:absolute;left:0;top:0;padding:11px 13px;width:216px;pointer-events:none;z-index:5}
+#card.pin{pointer-events:auto}
+.c-top{display:flex;align-items:center;gap:7px}.c-top i{width:10px;height:10px;border-radius:50%;flex:none}.c-top b{font-size:14px;font-weight:800}.c-top em{font-style:normal;font-size:var(--t3);opacity:.55;margin-left:auto}.c-top em.npc{opacity:1;color:var(--gold);background:rgba(255,224,138,.12);border-radius:999px;padding:1px 8px;font-weight:800;letter-spacing:.04em}
+.c-line{margin-top:4px}.c-line span{color:var(--gold)}
+.c-doing{font-style:italic;opacity:.9;margin-top:2px}
+.c-bits{font-size:var(--t3);opacity:.7;margin-top:5px}
+#card .row{margin-top:10px}#card .row button{flex:1;padding:6px 3px}
+
+/* ---------- bottom centre stack: order menu, prompt, hotbar, music. in normal flow, so they push each other instead of overlapping ---------- */
+#mid{position:absolute;left:50%;bottom:calc(var(--edge) + var(--sb));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:var(--gap);width:max-content;max-width:calc(100% - 16px);pointer-events:none!important}
+#mid>*{pointer-events:auto;max-width:100%}
+#gap{display:none}
+#prompt{padding:8px 14px;white-space:nowrap;pointer-events:none;overflow:hidden;text-overflow:ellipsis;font-weight:700;border-radius:999px}
+/* the panel at Fort Co-work's door */
+#rooms{padding:12px 14px;width:290px;max-width:100%;display:flex;flex-direction:column;gap:8px}
+#rooms .hd{display:flex;align-items:center;justify-content:space-between}#rooms .hd b{font-weight:800;font-size:14px}
+#rooms .x{background:none;padding:0;width:24px;height:24px;border-radius:50%;font-size:16px;line-height:1;opacity:.6}#rooms .x:hover{opacity:1;background:var(--well2)}
+#r-rent{padding:10px;font-size:var(--t1)}#rooms .hint{margin-top:-3px;line-height:1.35}
+.r-join{display:flex;gap:6px}.r-join input{text-transform:uppercase;letter-spacing:.04em}.r-join input::placeholder{text-transform:none;letter-spacing:0}.r-join button{flex:none;padding:0 14px}
+#r-recent{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:var(--t3)}#r-recent:empty{display:none}#r-recent span{opacity:.6}#r-recent button{font-variant-numeric:tabular-nums;padding:4px 9px;border-radius:999px;font-size:var(--t3)}
+#r-floor{align-self:center;padding:4px 8px}
+#b-room{color:var(--gold);font-variant-numeric:tabular-nums;letter-spacing:.03em}
+/* voice: the call button, and a dot by the name of everyone in the call (grey = muted, glowing = talking) */
+#b-voice{font-weight:700;white-space:nowrap}#b-voice.live{background:rgba(54,92,66,.92);color:#d6ffe0}#b-voice.live:hover{background:rgba(62,104,75,.95)}
+#b-hang{padding:0 12px!important;font-size:18px!important;line-height:1;color:#ffb4a8}
+.tag.vc .nm::before,#who b.vc{content:"";display:inline-block;width:.56em;height:.56em;border-radius:50%;background:#8fe0a2;margin-right:.38em;vertical-align:.06em;transition:box-shadow .12s}
+.tag.vm .nm::before,#who b.vm{background:#8d9099}
+.tag.talk .nm::before,#who b.talk{box-shadow:0 0 0 .22em rgba(143,224,162,.5),0 0 .6em .2em rgba(143,224,162,.55)}
+#who b.vc{margin:0 0 0 .5em;width:8px;height:8px}
+#menu{padding:12px 14px 14px;text-align:center}
+#menu>b{display:block;font-weight:800;margin-bottom:10px}
+#menu-items{display:flex;gap:6px;justify-content:center}
+#menu-items button{width:84px;height:70px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.1;white-space:nowrap}
+#menu-items em{font-style:normal;font-size:22px;line-height:1}
+#hotbar,#dock{display:flex;gap:4px;align-items:center;padding:5px}
+#hb-drink{width:auto;min-width:70px;padding:0 10px 0 22px;gap:7px}#hb-drink.off #hb-cup{opacity:.35;filter:grayscale(1)}
+#hb-pips{display:flex;gap:2px}#hb-pips i{width:4px;height:13px;border-radius:2px;background:var(--gold)}#hb-pips i.o{background:var(--well2)}
+#b-stand{height:var(--ctl);padding:0 13px;white-space:nowrap;margin-left:2px}
+
+/* music is the one always-on control */
+#music{width:380px}
+#music .bar{display:flex;align-items:center;gap:8px;padding:5px 8px 5px 5px;height:calc(var(--ctl) + 10px)}
+/* play / pause: a solid disc with a solid glyph */
+#mu-play{width:var(--ctl);height:var(--ctl);border-radius:50%;padding:0;flex:none;display:grid;place-items:center;background:var(--cream);color:var(--ink)}
+#mu-play:hover{background:#fff;transform:scale(1.06)}#mu-play:active{transform:scale(.95)}
+#mu-play svg{width:18px;height:18px}
+#mu-play.wait{animation:wait 1s ease-in-out infinite}
+@keyframes wait{50%{opacity:.5}}
+#mu-info{flex:1;min-width:0;display:flex;flex-direction:column;margin-left:2px}#mu-info b{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mu-info span{font-size:var(--t3);opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mu-vol{width:76px}
+#mu-list{padding:8px 8px 2px;border-bottom:1px solid var(--line);max-height:min(430px,calc(100vh/var(--ui) - 190px));overflow:hidden auto}
+.st{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:var(--r2);cursor:pointer}.st:hover{background:var(--well)}.st.on{background:rgba(255,210,74,.24)}
+.st b{font-weight:800;white-space:nowrap;flex:none}.st span{font-size:var(--t3);opacity:.6;margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* four small sliders, two by two. a slider has a wide natural size: it is told to fit its cell, or the row outgrows the panel */
+.mixrow{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:8px 4px 0;font-size:var(--t3)}.mixrow label{display:flex;flex-direction:column;gap:2px;opacity:.8;min-width:0}.mixrow input{width:100%;min-width:0;margin:0}
+.credit{font-size:var(--t3);opacity:.45;padding:8px 0 6px;text-align:center}
+
+/* ---------- bottom left: chat ---------- */
+#chat{position:absolute;left:var(--edge);bottom:calc(var(--edge) + var(--sb));width:270px;display:flex;flex-direction:column;overflow:hidden}
+#chat-head{display:flex;justify-content:space-between;align-items:center;gap:8px;background:none;height:calc(var(--ctl) + 10px);padding:0 14px;border-radius:0;font-weight:800;font-size:var(--t1)}
+#chat-head:hover{background:var(--well)}
+#chat-n{font-style:normal;background:var(--acc);color:var(--ink);border-radius:999px;padding:0 7px;font-size:var(--t3)}
+#chat-log{height:150px;overflow:auto;padding:2px 14px 8px;font-size:var(--t2);display:flex;flex-direction:column;gap:3px;user-select:text;-webkit-user-select:text}
+#chat-log div b{color:var(--gold);font-weight:800}#chat-log div.me b{color:#ffdc6e}#chat-log div.sys{opacity:.5;font-style:italic}#chat-log div.old{opacity:.6}
+#chat-in{border-width:1px 0 0!important;border-radius:0!important;background:rgba(0,0,0,.2)!important;box-shadow:none!important;padding:10px 14px!important}
+#chat.min #chat-log,#chat.min #chat-in{display:none}#chat.min{width:auto}
+
+/* ---------- bottom right: optional tools above their toggles ---------- */
+#side{position:absolute;right:var(--edge);bottom:calc(var(--edge) + var(--sb));display:flex;flex-direction:column;align-items:flex-end;gap:var(--gap);pointer-events:none!important}
+#side>*{pointer-events:auto}
+#widgets{display:flex;flex-direction:column;gap:var(--gap);width:272px;pointer-events:none!important;max-height:calc(100vh/var(--ui) - 150px);overflow-y:auto;scrollbar-width:none;border-radius:var(--r)}#widgets::-webkit-scrollbar{display:none}.w{flex:none}
+#b-size{font-size:14px;font-weight:800}
+.w{padding:12px 14px 14px;pointer-events:auto}
+.hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}.hd b{font-weight:800;font-size:14px}
+.hd .x{margin-left:auto;width:24px;height:24px;padding:0;border-radius:50%;background:none;font-size:17px;line-height:1;opacity:.5;display:grid;place-items:center}.hd .x:hover{background:var(--well);opacity:1}
+.empty{font-size:var(--t2);opacity:.5;padding:6px 2px 10px;line-height:1.45}
+/* pomodoro: a ring that fills as the session runs */
+.po-main{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+#po-ring{position:relative;width:104px;height:104px;flex:none}
+#po-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+#po-ring circle{fill:none;stroke-width:5}#po-ring .tr{stroke:var(--well2)}
+#po-ring .pr{stroke:var(--gold);stroke-linecap:round;stroke-dasharray:175.93;stroke-dashoffset:175.93;transition:stroke-dashoffset .6s linear}#po-ring .pr.break{stroke:var(--mint)}
+#po-time{position:absolute;inset:0;display:grid;place-items:center;font-size:25px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--gold);letter-spacing:-.01em}#po-time.break{color:var(--mint)}
+.po-main .col{flex:1}.po-main .col button{height:36px;font-size:var(--t1)}
+#po-custom{display:flex;gap:8px;margin-top:8px}#po-custom label{flex:1;display:flex;align-items:center;gap:6px;font-size:var(--t2);font-weight:700;opacity:.9}#po-custom input{width:0;flex:1;padding:6px 8px;text-align:center;font-variant-numeric:tabular-nums;-moz-appearance:textfield}#po-custom input::-webkit-outer-spin-button,#po-custom input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}#po-custom i{font-style:normal;opacity:.55;font-weight:500}
+/* to-do */
+.meter{height:4px;border-radius:2px;background:var(--well2);overflow:hidden;margin:-2px 0 8px}.meter i{display:block;height:100%;width:0;background:#9fd08a;border-radius:2px;transition:width .25s}
+#tasks{max-height:150px;overflow:auto;margin:0 -6px 8px}
+.task{display:flex;align-items:center;gap:9px;padding:5px 6px;border-radius:var(--r2)}.task:hover{background:var(--well)}
+.task span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.task.done span{text-decoration:line-through;opacity:.45}
+.task .ck{width:20px;height:20px;padding:0;border-radius:50%;flex:none;background:none;border:2px solid rgba(255,255,255,.35);display:grid;place-items:center;color:#16210f}.task .ck:hover{border-color:var(--cream)}
+.task.done .ck{background:#9fd08a;border-color:#9fd08a}.task .ck svg{width:12px;height:12px}
+.task .x,.ev .x{background:none;padding:0;width:22px;height:22px;border-radius:50%;opacity:0;font-size:15px;line-height:1;flex:none}.task:hover .x,.ev:hover .x{opacity:.55}.task .x:hover,.ev .x:hover{opacity:1;background:var(--well2)}
+/* calendar */
+#cal-next{font-size:var(--t2);color:var(--gold);margin:-4px 0 8px}#cal-next:empty{display:none}
+#cal-list{max-height:140px;overflow:auto;margin:0 -6px 8px}
+.ev{display:flex;gap:9px;align-items:center;padding:5px 6px;border-radius:var(--r2)}.ev:hover{background:var(--well)}
+.ev b{font-variant-numeric:tabular-nums;font-weight:800;font-size:var(--t3);flex:none;color:var(--gold);background:rgba(255,224,138,.12);border-radius:999px;padding:2px 9px;min-width:68px;text-align:center;white-space:nowrap}.ev span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev.past{opacity:.45}
+.addrow{display:flex;gap:6px;align-items:stretch}.addrow input[type=time]{width:104px;flex:none;padding:8px 6px}.addrow button{flex:none;width:38px;padding:0;font-size:18px;line-height:1}
+
+/* ---------- intro + profile sheet: one set of fields, two layouts.
+   .title is the first screen: the city behind, your name and character, walk in. .edit is everything else about you, in two columns ---------- */
+#join{position:absolute;inset:0;z-index:10;display:flex;padding:14px;overflow:auto;transition:opacity .45s}
+#join.out{opacity:0;pointer-events:none}
+.sheet{margin:auto;max-width:100%;display:flex;flex-direction:column;min-height:0}
+.sheet h1{margin:0;font:800 54px/1 var(--f);letter-spacing:-.035em;display:flex;align-items:center;gap:.26em;white-space:nowrap}
+.sub{margin:10px 0 0;font-size:15px;line-height:1.4;opacity:.85}
+#j-live{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:14px;min-height:56px}
+#j-live>span{background:rgba(255,255,255,.11);border-radius:999px;padding:4px 10px;font-size:var(--t2);font-weight:700;white-space:nowrap}#j-live>span:empty{display:none}
+#j-pop::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#8fe0a2;margin-right:6px;vertical-align:1px;animation:live 2s infinite}
+@keyframes live{from{box-shadow:0 0 0 0 rgba(143,224,162,.6)}to{box-shadow:0 0 0 7px rgba(143,224,162,0)}}
+.sheet label,.lbl{display:block;font-size:var(--t2);opacity:.75;margin:11px 0 5px;font-weight:700}.sheet label em{font-style:normal;opacity:.6;font-weight:500}
+.check{display:flex!important;align-items:center;gap:7px;margin:0!important;cursor:pointer;white-space:nowrap}
+.j-card{display:flex;gap:12px;align-items:center}
+.j-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}.j-nm .row{margin:0}#j-name{font-weight:700}
+.hint{font-size:var(--t3);opacity:.55}
+.big{padding:12px 18px;font-size:15px;border-radius:12px}
+.j-links{display:flex;align-items:center;justify-content:space-between;gap:10px}#j-cust{padding:6px 8px;margin-right:-8px}
+.j-size{display:flex;align-items:center;gap:10px}.j-size .lbl{margin:0}
+#credits{font-size:10px;opacity:.38;line-height:1.4}
+#j-edhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}#j-edhead b{font:800 19px/1.1 var(--f);letter-spacing:-.02em}
+/* title: no box around it. the type sits on a shade that fades out across the picture */
+#join.title{background:linear-gradient(90deg,rgba(13,15,19,.93) 0,rgba(13,15,19,.74) 36%,rgba(13,15,19,0) 72%)}
+.title .sheet{width:372px;margin:auto auto auto clamp(8px,5%,80px)}
+.title .j-card{padding:10px;margin-top:20px}
+.title #j-go{width:100%;margin-top:10px}.title .j-links{margin-top:8px}.title #credits{margin-top:18px}
+.title #j-cols,.title .j-b,.title .j-size,.title #j-edhead{display:none}
+.title .sheet>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}.title #j-form{animation-delay:.1s}.title #j-foot{animation-delay:.2s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+/* edit: a panel in the middle that never grows past the window. the fields scroll, the button stays */
+#join.edit{background:rgba(13,15,19,.6)}
+.edit .sheet{width:720px;max-height:100%;padding:16px 18px}
+.edit #j-hero,.edit #j-cust,.edit #credits{display:none}
+.edit #j-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 24px;overflow:hidden auto;min-height:0;padding:2px}
+.edit .j-b>label:first-child{margin-top:0}.edit #pv{width:104px;height:130px}
+.edit #j-foot{display:flex;align-items:center;gap:14px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.edit .j-links{margin-left:auto}.edit #j-go{order:9;min-width:150px}
+/* before you walk in there is only the city and the title: no controls, and name tags stay out from under the type */
+.pre #brand,.pre #topright,.pre #chat,.pre #mid,.pre #side{display:none}
+.pre #labels{-webkit-mask-image:linear-gradient(90deg,transparent 40%,#000 62%);mask-image:linear-gradient(90deg,transparent 40%,#000 62%)}
+.enter #brand,.enter #topright,.enter #chat,.enter #mid,.enter #side{animation:hud .7s .3s both}
+@keyframes hud{from{opacity:0}}
+/* a phone on its side: no room for a picture above the type, so the shade covers it all */
+@media (max-height:460px){.title #credits,.title .sub{display:none}.title .j-card{margin-top:12px}.title .sheet h1{font-size:34px}.title #j-live{margin-top:8px;flex-direction:row;flex-wrap:wrap;min-height:0}.compact #join.title{background:rgba(13,15,19,.8)}.compact.pre #labels{display:none}}
+@media (prefers-reduced-motion:reduce){.title .sheet>*,.enter #ui>*{animation:none!important}#join{transition:none}#j-pop::before{animation:none}}
+#nogl{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;text-align:center;padding:24px;background:#15171c;color:#f5f6f8;font:500 15px/1.5 "Figtree",system-ui,sans-serif}#nogl b{font:800 22px/1.2 "Figtree",system-ui,sans-serif;letter-spacing:-.02em}#nogl span{max-width:420px;opacity:.8}.nogl #app{display:none}
+#pv{width:76px;height:95px;flex:none;cursor:pointer;border-radius:var(--r2);background:var(--well);transition:background .12s,transform .12s}#pv:hover{background:var(--well2);transform:scale(1.04)}
+#j-shuf{height:38px;width:38px;padding:0;flex:none;font-size:17px}
+/* colour pickers: one row per part. the first dot keeps the character's own colour */
+#j-cols{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.crow{display:flex;align-items:center;gap:5px}.crow span{width:56px;font-size:var(--t2);opacity:.75;font-weight:700;flex:none}
+.sw{width:20px;height:20px;padding:0;border-radius:50%;background:var(--c);border:2px solid transparent;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.sw:hover{background:var(--c);transform:scale(1.12)}.sw.on{background:var(--c);border-color:var(--cream);box-shadow:0 0 0 2px rgba(21,23,28,.9) inset}
+.sw.auto,.sw.auto:hover,.sw.auto.on{background:conic-gradient(#f0975c,#f2c94e,#7fb069,#6f9be0,#a67fe0,#f0975c)}
+.devs{display:flex;gap:6px}.devs label{flex:1;margin:0!important;min-width:0}.devs label span{display:block;font-size:var(--t3);opacity:.7;margin-bottom:3px}
+#j-setup{font-size:var(--t3);color:var(--gold);margin-top:6px;min-height:14px}
+
+/* ---------- narrow layout (phones, small windows): music spans the bottom, hotbar above it, chat + tools on the row above that.
+   set by script from the width left after interface scaling, not by a media query ---------- */
+.compact{--edge:8px}
+.compact #join.title{background:linear-gradient(0deg,rgba(13,15,19,.96) 0,rgba(13,15,19,.82) 48%,rgba(13,15,19,0) 86%)}
+.compact .title .sheet{width:min(400px,100%);margin:auto auto calc(4px + var(--sb))}.compact .sheet h1{font-size:40px}.compact .sub{font-size:14px}.compact .title #credits{margin-top:12px}
+.compact.pre #labels{-webkit-mask-image:linear-gradient(0deg,transparent 46%,#000 70%);mask-image:linear-gradient(0deg,transparent 46%,#000 70%)}
+.compact .edit .sheet{padding:14px}.compact .edit .j-b>label:first-child{margin-top:8px}.compact .edit #j-form{grid-template-columns:minmax(0,1fr)}
+.compact .edit #j-foot{flex-wrap:wrap;gap:10px}.compact .edit #j-go{flex:1 1 100%}
+.compact .panel{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(21,23,28,.93)} /* blur behind every panel is a lot to ask of a phone */
+.compact #brand{padding:7px 11px}.compact #brand b{font-size:15px}.compact #pop{display:none}
+.compact #topright button{padding:0 10px;max-width:130px}.compact #topright{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 232px)} /* narrow: the buttons stack down the right edge instead of running into the name plate */
+.compact #mid{left:var(--edge);right:var(--edge);transform:none;width:auto;max-width:none;align-items:stretch}
+.compact #prompt,.compact #menu,.compact #rooms{align-self:center}
+.compact #gap{display:block;height:calc(var(--ctl) + 12px);flex:none;pointer-events:none}
+.compact #music{width:auto}.compact #mu-vol{display:none}
+/* the station list is tall: on a narrow screen it takes the place of the chat and the tools while it is open, and stays clear of the top */
+.compact.mu-open #chat,.compact.mu-open #side{display:none}.compact #mu-list{max-height:min(430px,calc(100vh/var(--ui) - 310px))}
+.compact #hotbar{overflow-x:auto}.compact .slot kbd{display:none}.compact #hb-drink{padding-left:10px}
+.compact #chat{bottom:calc(var(--edge) + 2*(var(--ctl) + 12px) + 2*var(--gap) + var(--sb))}.compact #chat:not(.min){width:min(270px,calc(100% - 16px))}.compact #chat-log{height:120px}
+.compact #side{bottom:calc(var(--edge) + 2*(var(--ctl) + 12px) + 2*var(--gap) + var(--sb));left:var(--edge)}
+.compact #widgets{width:100%}.compact #b-size,.compact #dock .sep{display:none}
+.compact #menu-items button{width:80px;font-size:var(--t3)}
+.compact #who{width:min(240px,calc(100% - 16px))}
+.compact .task .x,.compact .ev .x{opacity:.5}
